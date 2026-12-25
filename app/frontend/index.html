@@ -1,0 +1,1949 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tomato Live - Delivery Management System</title>
+
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            color: #222;
+        }
+
+        header {
+            background: #e63946;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header h1 {
+            font-size: 25px;
+        }
+
+        header p {
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 85px);
+        }
+
+        .sidebar {
+            width: 220px;
+            background: #202b3c;
+            padding: 20px 10px;
+            flex-shrink: 0;
+        }
+
+        .sidebar button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: white;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .sidebar button:hover,
+        .sidebar button.active {
+            background: #e63946;
+        }
+
+        main {
+            flex: 1;
+            padding: 25px;
+            min-width: 0;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            margin-bottom: 15px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            border-left: 5px solid #e63946;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            font-size: 27px;
+            font-weight: bold;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            margin-bottom: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+
+        .status {
+            color: #16803c;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #d62828;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #f8f8f8;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            background: #e63946;
+            color: white;
+            cursor: pointer;
+            margin: 3px;
+            font-size: 13px;
+        }
+
+        .btn:hover {
+            opacity: 0.85;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-blue {
+            background: #2878c7;
+        }
+
+        .btn-green {
+            background: #16803c;
+        }
+
+        .btn-orange {
+            background: #e58b18;
+        }
+
+        .btn-gray {
+            background: #687386;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #eee;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-green {
+            background: #d8f3dc;
+            color: #16803c;
+        }
+
+        .badge-red {
+            background: #ffe0e0;
+            color: #c62828;
+        }
+
+        .badge-orange {
+            background: #fff0d5;
+            color: #a45b00;
+        }
+
+        .message {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .empty {
+            color: #777;
+            padding: 15px 0;
+        }
+
+        #riderMap {
+            width: 100%;
+            height: 420px;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        .map-legend {
+            margin-top: 12px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 14px;
+        }
+
+        .map-legend span {
+            font-weight: bold;
+        }
+
+        .map-message {
+            margin-top: 10px;
+            color: #666;
+            font-size: 13px;
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                display: flex;
+                overflow-x: auto;
+                padding: 10px;
+            }
+
+            .sidebar button {
+                min-width: 110px;
+                text-align: center;
+                margin: 0 4px;
+            }
+
+            main {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🍅 Tomato Live</h1>
+    <p>Delivery Management System</p>
+</header>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <button class="active"
+            onclick="showPage('Dashboard', this)">🏠 Dashboard</button>
+
+        <button onclick="showPage('Products', this)">📦 Products</button>
+
+        <button onclick="showPage('Orders', this)">🛒 Orders</button>
+
+        <button onclick="showPage('Riders', this)">🛵 Riders</button>
+
+        <button onclick="showPage('Dispatch', this)">🚚 Dispatch</button>
+    </aside>
+
+    <main id="content">
+        Loading Tomato Live...
+    </main>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // =====================================
+    // GLOBAL VARIABLES
+    // =====================================
+
+    const API = "http://127.0.0.1:8000";
+
+    let allProducts = [];
+    let allOrders = [];
+
+let allDispatches = [];
+let allRiders = [];
+
+    let riderMap = null;
+    let riderMarkers = [];
+
+    // =====================================
+    // COMMON FUNCTIONS
+    // =====================================
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function(char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    async function apiRequest(url, method = "GET", data = null) {
+        const options = {
+            method: method,
+            headers: {}
+        };
+
+        if (data !== null) {
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(API + url, options);
+
+        const text = await response.text();
+
+        let result = {};
+
+        try {
+            result = text ? JSON.parse(text) : {};
+        } catch {
+            result = { detail: text };
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                result.detail || result.message || "Request failed"
+            );
+        }
+
+        return result;
+    }
+
+    async function getData(url) {
+        return await apiRequest(url);
+    }
+
+    // =====================================
+    // PAGE NAVIGATION
+    // =====================================
+
+    function showPage(page, button) {
+        document.querySelectorAll(".sidebar button").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        if (button) {
+            button.classList.add("active");
+        }
+
+        if (page === "Dashboard") loadDashboard();
+        if (page === "Products") loadProducts();
+        if (page === "Orders") loadOrders();
+        if (page === "Riders") loadRiders();
+        if (page === "Dispatch") loadDispatch();
+    }
+
+    // =====================================
+    // LIVE RIDER TRACKING MAP
+    // =====================================
+
+    function renderRiderMap(riders) {
+        const mapElement = document.getElementById("riderMap");
+        const message = document.getElementById("mapMessage");
+
+        if (!mapElement || !message) return;
+
+        if (typeof L === "undefined") {
+            message.textContent =
+                "Map library could not load. Check your internet connection.";
+            return;
+        }
+
+        if (riderMap) {
+            riderMap.remove();
+            riderMap = null;
+            riderMarkers = [];
+        }
+
+        riderMap = L.map("riderMap").setView(
+            [17.385, 78.4867],
+            13
+        );
+
+        L.tileLayer(
+            "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+            {
+                attribution: "&copy; OpenStreetMap contributors",
+                maxZoom: 19
+            }
+        ).addTo(riderMap);
+
+        const locatedRiders = riders.filter(rider =>
+            rider.latitude !== null &&
+            rider.longitude !== null &&
+            rider.latitude !== "" &&
+            rider.longitude !== "" &&
+            Number.isFinite(Number(rider.latitude)) &&
+            Number.isFinite(Number(rider.longitude))
+        );
+
+        locatedRiders.forEach(rider => {
+            const online = rider.is_online === true;
+            const color = online ? "#16a34a" : "#dc2626";
+
+            const markerIcon = L.divIcon({
+                className: "",
+                html: `
+                    <div style="
+                        display:flex;
+                        flex-direction:column;
+                        align-items:center;
+                    ">
+                        <div style="
+                            background:${color};
+                            width:32px;
+                            height:32px;
+                            border:3px solid white;
+                            border-radius:50%;
+                            display:flex;
+                            align-items:center;
+                            justify-content:center;
+                            color:white;
+                            font-size:17px;
+                            box-shadow:0 2px 6px #555;
+                        ">🛵</div>
+
+                        <span style="
+                            background:${color};
+                            color:white;
+                            padding:3px 7px;
+                            border-radius:5px;
+                            font-size:10px;
+                            font-weight:bold;
+                            margin-top:3px;
+                        ">
+                            ${online ? "ONLINE" : "OFFLINE"}
+                        </span>
+                    </div>
+                `,
+                iconSize: [70, 55],
+                iconAnchor: [35, 16]
+            });
+
+            const marker = L.marker(
+                [
+                    Number(rider.latitude),
+                    Number(rider.longitude)
+                ],
+                { icon: markerIcon }
+            ).addTo(riderMap);
+
+            marker.bindPopup(`
+                <b>${escapeHTML(rider.name)}</b><br>
+                Status: ${online ? "Online" : "Offline"}<br>
+                Latitude: ${escapeHTML(rider.latitude)}<br>
+                Longitude: ${escapeHTML(rider.longitude)}<br>
+                Last Updated: ${
+                    rider.last_location_at
+                        ? new Date(rider.last_location_at).toLocaleString()
+                        : "Not available"
+                }
+            `);
+
+            riderMarkers.push(marker);
+        });
+
+        if (locatedRiders.length > 0) {
+            const bounds = L.latLngBounds(
+                locatedRiders.map(rider => [
+                    Number(rider.latitude),
+                    Number(rider.longitude)
+                ])
+            );
+
+            riderMap.fitBounds(bounds, {
+                padding: [40, 40],
+                maxZoom: 15
+            });
+
+            message.textContent =
+                `${locatedRiders.length} rider location(s) displayed on the map.`;
+        } else {
+            message.textContent =
+                "No rider GPS locations available. Add GPS coordinates in Riders Management.";
+
+            riderMap.setView([17.385, 78.4867], 13);
+        }
+
+        setTimeout(() => {
+            if (riderMap) riderMap.invalidateSize();
+        }, 200);
+    }
+
+    // =====================================
+    // DASHBOARD
+    // =====================================
+
+    async function loadDashboard() {
+        const content = document.getElementById("content");
+
+        content.innerHTML = `
+            <h2>Dashboard Overview</h2>
+
+            <div class="cards">
+                <div class="card">
+                    <h3>Total Products</h3>
+                    <p id="totalProducts">...</p>
+                </div>
+
+                <div class="card">
+                    <h3>Total Orders</h3>
+                    <p id="totalOrders">...</p>
+                </div>
+
+                <div class="card">
+                    <h3>Delivery Riders</h3>
+                    <p id="totalRiders">...</p>
+                </div>
+
+                <div class="card">
+                    <h3>Dispatch Records</h3>
+                    <p id="totalDispatch">...</p>
+                </div>
+
+                <div class="card">
+                    <h3>Total Revenue</h3>
+                    <p id="totalRevenue">...</p>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>🛵 Rider Statistics</h3>
+
+                <div class="cards">
+                    <div class="card">
+                        <h3>Total Riders</h3>
+                        <p id="mapTotalRiders">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Online Riders</h3>
+                        <p id="mapOnlineRiders">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Offline Riders</h3>
+                        <p id="mapOfflineRiders">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>📍 Live Rider Tracking</h3>
+
+                <div id="riderMap"></div>
+
+                <div class="map-legend">
+                    <span style="color:green;">● Online</span>
+                    <span style="color:red;">● Offline</span>
+                </div>
+
+                <p id="mapMessage" class="map-message">
+                    Loading rider locations...
+                </p>
+            </div>
+
+            <div class="panel">
+                <h3>Backend Connection Status</h3>
+                <p id="systemStatus">Checking connection...</p>
+            </div>
+
+            <div class="panel">
+                <h3>⚠️ Low Stock Alerts (Below 10 Units)</h3>
+                <div id="lowStockList">Loading stock information...</div>
+            </div>
+        `;
+
+        try {
+            const [products, orders, riders, dispatches] =
+                await Promise.all([
+                    getData("/products/"),
+                    getData("/orders/"),
+                    getData("/riders/"),
+                    getData("/dispatch/")
+                ]);
+
+            const totalRevenue = orders
+                .filter(order => order.status === "DELIVERED")
+                .reduce(
+                    (total, order) =>
+                        total + Number(order.total_amount || 0),
+                    0
+                );
+
+            const onlineRiders = riders.filter(
+                rider => rider.is_online === true
+            ).length;
+
+            const offlineRiders = riders.length - onlineRiders;
+
+            document.getElementById("mapTotalRiders").textContent =
+                riders.length;
+
+            document.getElementById("mapOnlineRiders").textContent =
+                onlineRiders;
+
+            document.getElementById("mapOfflineRiders").textContent =
+                offlineRiders;
+
+            document.getElementById("totalProducts").textContent =
+                products.length;
+
+            document.getElementById("totalOrders").textContent =
+                orders.length;
+
+            document.getElementById("totalRiders").textContent =
+                riders.length;
+
+            document.getElementById("totalDispatch").textContent =
+                dispatches.length;
+
+            document.getElementById("totalRevenue").textContent =
+                "₹" + totalRevenue.toLocaleString("en-IN");
+
+            document.getElementById("systemStatus").innerHTML =
+                `<span class="status">Backend Connected Successfully</span>`;
+
+            const lowStockProducts = products.filter(
+                product => Number(product.quantity) < 10
+            );
+
+            const lowStockList =
+                document.getElementById("lowStockList");
+
+            if (lowStockProducts.length > 0) {
+                lowStockList.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${lowStockProducts.map(product => `
+                                <tr>
+                                    <td>${escapeHTML(product.id)}</td>
+                                    <td>${escapeHTML(product.name)}</td>
+                                    <td>${escapeHTML(product.quantity)}</td>
+                                    <td>
+                                        <span class="badge badge-red">
+                                            Low Stock
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                lowStockList.innerHTML = `
+                    <p class="empty">
+                        No low-stock products found. All products have
+                        at least 10 units.
+                    </p>
+                `;
+            }
+
+            renderRiderMap(riders);
+
+        } catch (error) {
+            const status = document.getElementById("systemStatus");
+            const stock = document.getElementById("lowStockList");
+
+            if (status) {
+                status.innerHTML =
+                    `<span class="error">Backend Connection Failed: ${escapeHTML(error.message)}</span>`;
+            }
+
+            if (stock) {
+                stock.innerHTML =
+                    `<p class="error">Unable to load stock information.</p>`;
+            }
+
+            console.error("Dashboard loading failed:", error);
+        }
+    }
+
+    // =====================================
+    // PRODUCTS MANAGEMENT
+    // =====================================
+
+    async function loadProducts() {
+        const content = document.getElementById("content");
+
+        content.innerHTML = `
+            <h2>Products Management</h2>
+
+            <div class="panel">
+                <h3>Add New Product</h3>
+
+                <div class="form-grid">
+                    <input type="text" id="productName"
+                        placeholder="Product Name">
+
+                    <input type="number" id="productPrice"
+                        placeholder="Price">
+
+                    <input type="number" id="productQuantity"
+                        placeholder="Quantity">
+                </div>
+
+                <button class="btn" onclick="addProduct()">
+                    Add Product
+                </button>
+
+                <p id="productMessage" class="message"></p>
+            </div>
+
+            <div class="panel">
+                <h3>Products Records</h3>
+
+                <input type="text" id="productSearch"
+                    placeholder="Search products by name..."
+                    oninput="filterProducts()">
+
+                <div id="productsTable">Loading products...</div>
+            </div>
+        `;
+
+        await refreshProducts();
+    }
+
+    async function refreshProducts() {
+        try {
+            allProducts = await getData("/products/");
+
+            if (document.getElementById("productsTable")) {
+                filterProducts();
+            }
+
+        } catch (error) {
+            const table = document.getElementById("productsTable");
+
+            if (table) {
+                table.innerHTML =
+                    `<p class="error">${escapeHTML(error.message)}</p>`;
+            }
+        }
+    }
+
+    function filterProducts() {
+        const searchInput = document.getElementById("productSearch");
+        const table = document.getElementById("productsTable");
+
+        if (!searchInput || !table) return;
+
+        const search = searchInput.value.toLowerCase();
+
+        const filteredProducts = allProducts.filter(product =>
+            String(product.name || "").toLowerCase().includes(search)
+        );
+
+        if (filteredProducts.length === 0) {
+            table.innerHTML =
+                `<p class="empty">No products found.</p>`;
+            return;
+        }
+
+        table.innerHTML = `
+            <p class="empty">
+                Total records: ${filteredProducts.length}
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Product Name</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${filteredProducts.map(product => `
+                        <tr>
+                            <td>${escapeHTML(product.id)}</td>
+                            <td>${escapeHTML(product.name)}</td>
+                            <td>₹${escapeHTML(product.price)}</td>
+                            <td>${escapeHTML(product.quantity)}</td>
+                            <td>
+                                ${Number(product.quantity) < 10
+                                    ? '<span class="badge badge-red">Low Stock</span>'
+                                    : '<span class="badge badge-green">Available</span>'}
+                            </td>
+                            <td>
+                                <button class="btn btn-blue"
+                                    onclick="editProduct(${Number(product.id)})">
+                                    Edit
+                                </button>
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `;
+    }
+
+    async function addProduct() {
+        const name =
+            document.getElementById("productName").value.trim();
+
+        const priceText =
+            document.getElementById("productPrice").value;
+
+        const quantityText =
+            document.getElementById("productQuantity").value;
+
+        const price = Number(priceText);
+        const quantity = Number(quantityText);
+
+        const message = document.getElementById("productMessage");
+
+        if (
+            !name ||
+            priceText === "" ||
+            quantityText === "" ||
+            !Number.isFinite(price) ||
+            !Number.isFinite(quantity) ||
+            price <= 0 ||
+            quantity < 0
+        ) {
+            message.innerHTML =
+                `<span class="error">Enter valid product details.</span>`;
+            return;
+        }
+
+        try {
+            await apiRequest("/products/", "POST", {
+                name: name,
+                price: price,
+                quantity: quantity
+            });
+
+            message.innerHTML =
+                `<span class="status">Product added successfully.</span>`;
+
+            document.getElementById("productName").value = "";
+            document.getElementById("productPrice").value = "";
+            document.getElementById("productQuantity").value = "";
+
+            await refreshProducts();
+
+        } catch (error) {
+            message.innerHTML =
+                `<span class="error">${escapeHTML(error.message)}</span>`;
+        }
+    }
+
+    async function editProduct(productId) {
+        const product = allProducts.find(
+            item => Number(item.id) === Number(productId)
+        );
+
+        if (!product) return;
+
+        const name = prompt("Enter product name:", product.name);
+        if (name === null) return;
+
+        const priceText = prompt("Enter product price:", product.price);
+        if (priceText === null) return;
+
+        const quantityText = prompt(
+            "Enter product quantity:", product.quantity
+        );
+
+        if (quantityText === null) return;
+
+        const price = Number(priceText);
+        const quantity = Number(quantityText);
+
+        if (
+            !name.trim() ||
+            priceText.trim() === "" ||
+            quantityText.trim() === "" ||
+            !Number.isFinite(price) ||
+            !Number.isFinite(quantity) ||
+            price <= 0 ||
+            quantity < 0
+        ) {
+            alert("Please enter valid product details.");
+            return;
+        }
+
+        try {
+            await apiRequest(`/products/${productId}`, "PUT", {
+                name: name.trim(),
+                price: price,
+                quantity: quantity
+            });
+
+            alert("Product updated successfully.");
+            await refreshProducts();
+
+        } catch (error) {
+            alert("Update failed: " + error.message);
+        }
+    }
+
+    // =====================================
+    // ORDERS MANAGEMENT
+    // =====================================
+
+    async function loadOrders() {
+        const content = document.getElementById("content");
+
+        content.innerHTML = `
+            <h2>Orders Management</h2>
+
+            <div class="panel">
+                <h3>Create New Order</h3>
+
+                <div class="form-grid">
+                    <input type="text" id="customerName"
+                        placeholder="Customer Name">
+
+                    <input type="text" id="restaurantName"
+                        placeholder="Restaurant Name">
+
+                    <input type="number" id="orderAmount"
+                        placeholder="Total Amount">
+
+                    <input type="number" step="any"
+                        id="restaurantLatitude"
+                        placeholder="Restaurant Latitude">
+
+                    <input type="number" step="any"
+                        id="restaurantLongitude"
+                        placeholder="Restaurant Longitude">
+                </div>
+
+                <button class="btn" onclick="createOrder()">
+                    Place Order
+                </button>
+
+                <p id="orderMessage" class="message"></p>
+            </div>
+
+            <div class="panel">
+                <h3>Orders Records</h3>
+
+                <input type="text" id="orderSearch"
+                    placeholder="Search by customer or restaurant..."
+                    oninput="filterOrders()">
+
+                <div id="ordersTable">Loading orders...</div>
+            </div>
+        `;
+
+        await refreshOrders();
+    }
+
+
+async function refreshOrders() {
+    try {
+        const [orders, dispatches, riders] =
+            await Promise.all([
+                getData("/orders/"),
+                getData("/dispatch/"),
+                getData("/riders/")
+            ]);
+
+        allOrders = orders;
+        allDispatches = dispatches;
+        allRiders = riders;
+
+        if (document.getElementById("ordersTable")) {
+            filterOrders();
+        }
+
+    } catch (error) {
+        const table = document.getElementById("ordersTable");
+
+        if (table) {
+            table.innerHTML =
+                `<p class="error">${escapeHTML(error.message)}</p>`;
+        }
+
+        console.error("Order refresh failed:", error);
+    }
+}
+
+function filterOrders() {
+    const searchInput = document.getElementById("orderSearch");
+    const table = document.getElementById("ordersTable");
+
+    if (!searchInput || !table) return;
+
+    const search = searchInput.value.toLowerCase();
+
+    const filteredOrders = allOrders.filter(order =>
+        String(order.customer_name || "").toLowerCase().includes(search) ||
+        String(order.restaurant_name || "").toLowerCase().includes(search)
+    );
+
+    if (filteredOrders.length === 0) {
+        table.innerHTML = `<p class="empty">No orders found.</p>`;
+        return;
+    }
+
+    table.innerHTML = `
+        <p class="empty">Total records: ${filteredOrders.length}</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Restaurant</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${filteredOrders.map(order => {
+                    const dispatch = allDispatches.find(d =>
+                        Number(d.order_id) === Number(order.id) &&
+                        d.status !== "REJECTED"
+                    );
+
+                    const rider = dispatch
+                        ? allRiders.find(r =>
+                            Number(r.id) === Number(dispatch.rider_id)
+                          )
+                        : null;
+
+                    let action;
+
+                    if (dispatch) {
+                        action = `Assigned: ${escapeHTML(
+                            rider?.name || "Rider #" + dispatch.rider_id
+                        )}`;
+                    } else if (order.status === "READY") {
+                        action = `
+                            <button class="btn btn-green"
+                                onclick="assignRider(${Number(order.id)}, this)">
+                                Assign Rider
+                            </button>`;
+                    } else if (["PLACED", "CONFIRMED", "PREPARING"].includes(order.status)) {
+                        action = `
+                            <button class="btn btn-blue"
+                                onclick="updateOrderStatus(${Number(order.id)})">
+                                ${order.status === "PLACED" ? "Confirm" :
+                                  order.status === "CONFIRMED" ? "Start Preparing" :
+                                  "Mark Ready"}
+                            </button>`;
+                    } else {
+                        action = "No action";
+                    }
+
+                    return `
+                        <tr>
+                            <td>${escapeHTML(order.id)}</td>
+                            <td>${escapeHTML(order.customer_name)}</td>
+                            <td>${escapeHTML(order.restaurant_name)}</td>
+                            <td>₹${escapeHTML(order.total_amount)}</td>
+                            <td>${escapeHTML(order.status)}</td>
+                            <td>${action}</td>
+                        </tr>`;
+                }).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+    async function createOrder() {
+        const customer =
+            document.getElementById("customerName").value.trim();
+
+        const restaurant =
+            document.getElementById("restaurantName").value.trim();
+
+        const amountText =
+            document.getElementById("orderAmount").value;
+
+        const latitudeText =
+            document.getElementById("restaurantLatitude").value;
+
+        const longitudeText =
+            document.getElementById("restaurantLongitude").value;
+
+        const amount = Number(amountText);
+        const latitude = Number(latitudeText);
+        const longitude = Number(longitudeText);
+
+        const message = document.getElementById("orderMessage");
+
+        if (
+            !customer ||
+            !restaurant ||
+            amountText === "" ||
+            latitudeText === "" ||
+            longitudeText === "" ||
+            !Number.isFinite(amount) ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            amount <= 0 ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            message.innerHTML =
+                `<span class="error">Enter valid order details and location.</span>`;
+            return;
+        }
+
+        try {
+            const result = await apiRequest("/orders/", "POST", {
+                customer_name: customer,
+                restaurant_name: restaurant,
+                total_amount: amount,
+                restaurant_latitude: latitude,
+                restaurant_longitude: longitude
+            });
+
+            message.innerHTML =
+                `<span class="status">Order placed successfully. Order ID: ${escapeHTML(result.order_id ?? result.id)}</span>`;
+
+            document.getElementById("customerName").value = "";
+            document.getElementById("restaurantName").value = "";
+            document.getElementById("orderAmount").value = "";
+            document.getElementById("restaurantLatitude").value = "";
+            document.getElementById("restaurantLongitude").value = "";
+
+            await refreshOrders();
+
+        } catch (error) {
+            message.innerHTML =
+                `<span class="error">${escapeHTML(error.message)}</span>`;
+        }
+    }
+
+    async function updateOrderStatus(orderId) {
+        const order = allOrders.find(
+            item => Number(item.id) === Number(orderId)
+        );
+
+        if (!order) return;
+
+        const nextStatus = {
+            PLACED: "CONFIRMED",
+            CONFIRMED: "PREPARING",
+            PREPARING: "READY"
+        };
+
+        const newStatus = nextStatus[order.status];
+
+        if (!newStatus) return;
+
+        try {
+            await apiRequest(`/orders/${orderId}/status`, "PUT", {
+                new_status: newStatus
+            });
+
+            alert(`Order status updated to ${newStatus}.`);
+
+            await refreshOrders();
+
+        } catch (error) {
+            alert("Status update failed: " + error.message);
+        }
+    }
+
+    // Orders table rider assignment.
+    // This is intentionally separate from the Dispatch form.
+async function assignRider(orderId, button) {
+    try {
+        button.disabled = true;
+        button.textContent = "Assigning...";
+
+        const result = await apiRequest(
+            `/dispatch/${orderId}`,
+            "POST"
+        );
+
+        alert(
+            "Rider assigned successfully!\n" +
+            "Rider: " + result.rider_name + "\n" +
+            "Distance: " + result.distance_km + " km"
+        );
+
+        await refreshOrders();
+
+    } catch (error) {
+        button.disabled = false;
+        button.textContent = "Assign Rider";
+
+        alert("Assignment Error: " + error.message);
+        console.error(error);
+    }
+}
+
+    // =====================================
+    // RIDERS MANAGEMENT
+    // =====================================
+
+    async function loadRiders() {
+        const content = document.getElementById("content");
+
+        content.innerHTML = `
+            <div class="cards">
+                <div class="card">
+                    <h3>Total Riders</h3>
+                    <p id="riderTotalCount">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Online Riders</h3>
+                    <p id="riderOnlineCount">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Offline Riders</h3>
+                    <p id="riderOfflineCount">0</p>
+                </div>
+            </div>
+
+            <h2>Riders Management</h2>
+
+            <div class="panel">
+                <h3>Add New Rider</h3>
+
+                <div class="form-grid">
+                    <input type="text" id="riderName"
+                        placeholder="Rider Name">
+
+                    <input type="text" id="riderPhone"
+                        placeholder="Phone Number">
+
+                    <input type="number" step="any" id="riderLatitude"
+                        placeholder="Latitude">
+
+                    <input type="number" step="any" id="riderLongitude"
+                        placeholder="Longitude">
+                </div>
+
+                <button class="btn" onclick="addRider()">
+                    Add Rider
+                </button>
+
+                <p id="riderMessage" class="message"></p>
+            </div>
+
+            <div class="panel">
+                <h3>Riders Records</h3>
+
+                <input type="text" id="riderSearch"
+                    placeholder="Search rider by name..."
+                    oninput="searchRiders()">
+
+                <select id="riderStatusFilter"
+                    onchange="searchRiders()">
+                    <option value="all">All Riders</option>
+                    <option value="online">Online Riders</option>
+                    <option value="offline">Offline Riders</option>
+                </select>
+
+                <div id="ridersTable">Loading riders...</div>
+            </div>
+        `;
+
+        await refreshRiders();
+    }
+
+    async function refreshRiders() {
+        try {
+            const riders = await getData("/riders/");
+
+            const table = document.getElementById("ridersTable");
+
+            if (!table) return;
+
+            const onlineCount = riders.filter(
+                rider => rider.is_online === true
+            ).length;
+
+            const offlineCount = riders.length - onlineCount;
+
+            const totalElement =
+                document.getElementById("riderTotalCount");
+
+            const onlineElement =
+                document.getElementById("riderOnlineCount");
+
+            const offlineElement =
+                document.getElementById("riderOfflineCount");
+
+            if (totalElement) totalElement.textContent = riders.length;
+            if (onlineElement) onlineElement.textContent = onlineCount;
+            if (offlineElement) offlineElement.textContent = offlineCount;
+
+            if (!riders.length) {
+                table.innerHTML =
+                    `<p class="empty">No riders found.</p>`;
+                return;
+            }
+
+            table.innerHTML = `
+                <p class="empty">Total records: ${riders.length}</p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rider ID</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Availability</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${riders.map(rider => `
+                            <tr>
+                                <td>${escapeHTML(rider.id)}</td>
+                                <td>${escapeHTML(rider.name)}</td>
+                                <td>${escapeHTML(rider.phone)}</td>
+
+                                <td>
+                                    ${rider.is_online
+                                        ? '<span class="badge badge-green">Online</span>'
+                                        : '<span class="badge badge-red">Offline</span>'}
+                                </td>
+
+                                <td>${escapeHTML(rider.latitude ?? "-")}</td>
+                                <td>${escapeHTML(rider.longitude ?? "-")}</td>
+
+                                <td>
+                                    <button class="btn btn-blue"
+                                        onclick="editRider(${Number(rider.id)})">
+                                        Edit
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+
+            searchRiders();
+
+        } catch (error) {
+            const table = document.getElementById("ridersTable");
+
+            if (table) {
+                table.innerHTML =
+                    `<p class="error">${escapeHTML(error.message)}</p>`;
+            }
+
+            console.error("Rider refresh failed:", error);
+        }
+    }
+
+    function searchRiders() {
+        const searchInput = document.getElementById("riderSearch");
+        const filterInput = document.getElementById("riderStatusFilter");
+
+        if (!searchInput || !filterInput) return;
+
+        const searchValue = searchInput.value.toLowerCase();
+        const statusFilter = filterInput.value;
+
+        const rows = document.querySelectorAll(
+            "#ridersTable tbody tr"
+        );
+
+        rows.forEach(row => {
+            const riderName =
+                row.cells[1].textContent.toLowerCase();
+
+            const riderStatus =
+                row.cells[3].textContent.toLowerCase();
+
+            const nameMatch =
+                riderName.includes(searchValue);
+
+            const statusMatch =
+                statusFilter === "all" ||
+                (statusFilter === "online" &&
+                    riderStatus.includes("online")) ||
+                (statusFilter === "offline" &&
+                    riderStatus.includes("offline"));
+
+            row.style.display =
+                nameMatch && statusMatch ? "" : "none";
+        });
+    }
+
+    async function addRider() {
+        const name =
+            document.getElementById("riderName").value.trim();
+
+        const phone =
+            document.getElementById("riderPhone").value.trim();
+
+        const latitudeText =
+            document.getElementById("riderLatitude").value;
+
+        const longitudeText =
+            document.getElementById("riderLongitude").value;
+
+        const message =
+            document.getElementById("riderMessage");
+
+        let latitude = null;
+        let longitude = null;
+
+        if (latitudeText !== "" || longitudeText !== "") {
+            latitude = Number(latitudeText);
+            longitude = Number(longitudeText);
+
+            if (
+                latitudeText === "" ||
+                longitudeText === "" ||
+                !Number.isFinite(latitude) ||
+                !Number.isFinite(longitude) ||
+                latitude < -90 ||
+                latitude > 90 ||
+                longitude < -180 ||
+                longitude > 180
+            ) {
+                message.innerHTML =
+                    `<span class="error">Enter a valid latitude and longitude.</span>`;
+                return;
+            }
+        }
+
+        if (!name || !/^[0-9]{10,15}$/.test(phone)) {
+            message.innerHTML =
+                `<span class="error">Enter a rider name and valid phone number.</span>`;
+            return;
+        }
+
+        const riderData = {
+            name: name,
+            phone: phone,
+            is_online: latitude !== null && longitude !== null,
+            latitude: latitude,
+            longitude: longitude
+        };
+
+        try {
+            await apiRequest("/riders/", "POST", riderData);
+
+            message.innerHTML =
+                `<span class="status">Rider added successfully.</span>`;
+
+            document.getElementById("riderName").value = "";
+            document.getElementById("riderPhone").value = "";
+            document.getElementById("riderLatitude").value = "";
+            document.getElementById("riderLongitude").value = "";
+
+            await refreshRiders();
+
+        } catch (error) {
+            message.innerHTML =
+                `<span class="error">${escapeHTML(error.message)}</span>`;
+        }
+    }
+
+    async function editRider(riderId) {
+        try {
+            const riders = await getData("/riders/");
+
+            const rider = riders.find(
+                item => Number(item.id) === Number(riderId)
+            );
+
+            if (!rider) {
+                alert("Rider not found.");
+                return;
+            }
+
+            const name = prompt("Rider name:", rider.name);
+            if (name === null) return;
+
+            const phone = prompt("Phone number:", rider.phone);
+            if (phone === null) return;
+
+            const onlineText = prompt(
+                "Is rider online? Enter yes or no:",
+                rider.is_online ? "yes" : "no"
+            );
+
+            if (onlineText === null) return;
+
+            const latitudeText = prompt(
+                "Latitude:",
+                rider.latitude ?? ""
+            );
+
+            if (latitudeText === null) return;
+
+            const longitudeText = prompt(
+                "Longitude:",
+                rider.longitude ?? ""
+            );
+
+            if (longitudeText === null) return;
+
+            const online = onlineText.trim().toLowerCase();
+
+            if (
+                !name.trim() ||
+                !/^[0-9]{10,15}$/.test(phone.trim()) ||
+                !["yes", "no"].includes(online)
+            ) {
+                alert("Please enter valid rider details.");
+                return;
+            }
+
+            const hasLocation =
+                latitudeText.trim() !== "" &&
+                longitudeText.trim() !== "";
+
+            const latitude =
+                hasLocation ? Number(latitudeText) : null;
+
+            const longitude =
+                hasLocation ? Number(longitudeText) : null;
+
+            if (
+                hasLocation &&
+                (
+                    !Number.isFinite(latitude) ||
+                    !Number.isFinite(longitude) ||
+                    latitude < -90 ||
+                    latitude > 90 ||
+                    longitude < -180 ||
+                    longitude > 180
+                )
+            ) {
+                alert("Enter valid GPS coordinates.");
+                return;
+            }
+
+            await apiRequest(`/riders/${riderId}`, "PUT", {
+                name: name.trim(),
+                phone: phone.trim(),
+                is_online: online === "yes",
+                latitude: latitude,
+                longitude: longitude
+            });
+
+            alert("Rider updated successfully.");
+
+            await refreshRiders();
+
+        } catch (error) {
+            alert("Rider update failed: " + error.message);
+        }
+    }
+
+    // =====================================
+    // DISPATCH MANAGEMENT
+    // =====================================
+async function loadDispatch() {
+    const content = document.getElementById("content");
+
+    content.innerHTML = `
+        <h2>Dispatch Management</h2>
+
+        <div class="panel">
+            <h3>Assign Rider to Order</h3>
+
+            <div class="form-grid">
+                <input type="number" id="dispatchOrderId"
+                    placeholder="Enter READY Order ID">
+            </div>
+
+            <button class="btn"
+                onclick="assignRiderFromForm()">
+                Assign Nearest Rider
+            </button>
+
+            <p id="dispatchMessage" class="message"></p>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Assigned</h3>
+                <p id="assignedCount">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Accepted</h3>
+                <p id="acceptedCount">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Picked Up</h3>
+                <p id="pickedUpCount">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Delivered</h3>
+                <p id="deliveredCount">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Rejected</h3>
+                <p id="rejectedCount">0</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Dispatch Records</h3>
+            <div id="dispatchTable">Loading dispatch records...</div>
+        </div>
+    `;
+
+    await refreshDispatch();
+}
+
+    async function assignRiderFromForm() {
+        const orderInput =
+            document.getElementById("dispatchOrderId");
+
+        const message =
+            document.getElementById("dispatchMessage");
+
+        const orderIdText = orderInput.value.trim();
+
+        if (
+            !orderIdText ||
+            !Number.isInteger(Number(orderIdText)) ||
+            Number(orderIdText) <= 0
+        ) {
+            message.innerHTML =
+                `<span class="error">Enter a valid Order ID.</span>`;
+            return;
+        }
+
+        try {
+            const result = await apiRequest(
+                `/dispatch/${Number(orderIdText)}`,
+                "POST"
+            );
+
+            message.innerHTML =
+                `<span class="status">${escapeHTML(result.message || "Rider assigned successfully.")}</span>`;
+
+            orderInput.value = "";
+
+            await refreshDispatch();
+
+        } catch (error) {
+            message.innerHTML =
+                `<span class="error">${escapeHTML(error.message)}</span>`;
+        }
+}
+    async function refreshDispatch() {
+    try {
+        const dispatches = await getData("/dispatch/");
+
+        allDispatches = dispatches;
+
+        const assigned = document.getElementById("assignedCount");
+        const accepted = document.getElementById("acceptedCount");
+        const pickedUp = document.getElementById("pickedUpCount");
+        const delivered = document.getElementById("deliveredCount");
+        const rejected = document.getElementById("rejectedCount");
+
+        if (assigned) assigned.textContent =
+            dispatches.filter(d => d.status === "ASSIGNED").length;
+
+        if (accepted) accepted.textContent =
+            dispatches.filter(d => d.status === "ACCEPTED").length;
+
+        if (pickedUp) pickedUp.textContent =
+            dispatches.filter(d => d.status === "PICKED_UP").length;
+
+        if (delivered) delivered.textContent =
+            dispatches.filter(d => d.status === "DELIVERED").length;
+
+        if (rejected) rejected.textContent =
+            dispatches.filter(d => d.status === "REJECTED").length;
+
+        const table = document.getElementById("dispatchTable");
+
+        if (!table) return;
+            if (!dispatches.length) {
+                table.innerHTML =
+                    `<p class="empty">No dispatch records found.</p>`;
+                return;
+            }
+
+            table.innerHTML = `
+                <p class="empty">
+                    Total Records: ${dispatches.length}
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dispatch ID</th>
+                            <th>Order ID</th>
+                            <th>Rider ID</th>
+                            <th>Status</th>
+                            <th>Assigned At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${dispatches.map(dispatch => `
+                            <tr>
+                                <td>${escapeHTML(dispatch.dispatch_id)}</td>
+                                <td>${escapeHTML(dispatch.order_id)}</td>
+                                <td>${escapeHTML(dispatch.rider_id)}</td>
+
+                                <td>
+                                    <span class="badge ${
+                                        dispatch.status === "DELIVERED"
+                                            ? "badge-green"
+                                            : dispatch.status === "REJECTED"
+                                                ? "badge-red"
+                                                : "badge-orange"
+                                    }">
+                                        ${escapeHTML(dispatch.status)}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(dispatch.assigned_at || "-")}
+                                </td>
+
+                                <td>
+                                 ${dispatch.status === "ASSIGNED"
+    ? `
+        <button class="btn btn-blue"
+            onclick="dispatchAction(${Number(dispatch.dispatch_id)}, 'accept')">
+            Accept
+        </button>
+
+        <button class="btn btn-red"
+            onclick="dispatchAction(${Number(dispatch.dispatch_id)}, 'reject')">
+            Reject
+        </button>
+      `
+                                        : dispatch.status === "ACCEPTED"
+                                            ? `<button class="btn btn-orange"
+                                                onclick="dispatchAction(${Number(dispatch.dispatch_id)}, 'pickup')">
+                                                Pickup
+                                              </button>`
+                                            : dispatch.status === "PICKED_UP"
+                                                ? `<button class="btn btn-green"
+                                                    onclick="dispatchAction(${Number(dispatch.dispatch_id)}, 'deliver')">
+                                                    Deliver
+                                                  </button>`
+                                                : dispatch.status === "DELIVERED"
+                                                    ? '<span class="status">Completed</span>'
+                                                    : '<span class="empty">No action</span>'
+                                    }
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            `;
+
+        } catch (error) {
+            const table =
+                document.getElementById("dispatchTable");
+
+            if (table) {
+                table.innerHTML =
+                    `<p class="error">${escapeHTML(error.message)}</p>`;
+            }
+
+            console.error("Dispatch refresh failed:", error);
+        }
+    }
+
+   
+async function dispatchAction(dispatchId, action) {
+
+    const dispatch = allDispatches.find(
+        item => Number(item.dispatch_id) === Number(dispatchId)
+    );
+
+    if (!dispatch) {
+        alert("Dispatch record not found.");
+        return;
+    }
+
+    const riderId = Number(dispatch.rider_id);
+
+    const actionNames = {
+        accept: "Accept this delivery?",
+        reject: "Reject this delivery?",
+        pickup: "Mark this order as picked up?",
+        deliver: "Mark this order as delivered?"
+    };
+
+    if (!confirm(actionNames[action] || "Continue?")) {
+        return;
+    }
+
+    try {
+        const result = await apiRequest(
+            `/dispatch/${dispatchId}/${action}`,
+            "PUT",
+            {
+                rider_id: riderId
+            }
+        );
+
+        alert(result.message || "Dispatch updated successfully!");
+
+        await refreshDispatch();
+
+    } catch (error) {
+        alert("Dispatch action failed: " + error.message);
+    }
+}
+    // =====================================
+    // AUTOMATIC REFRESH
+    // =====================================
+
+    // Refresh Riders Management records every 5 seconds.
+
+    setInterval(() => {
+        if (document.getElementById("ridersTable")) {
+            refreshRiders();
+        }
+    }, 5000);
+
+    // Refresh Dashboard map and rider statistics every 10 seconds.
+
+    setInterval(async () => {
+        const mapElement =
+            document.getElementById("riderMap");
+
+        if (!mapElement) return;
+
+        try {
+            const riders = await getData("/riders/");
+
+            const onlineRiders = riders.filter(
+                rider => rider.is_online === true
+            ).length;
+
+            const offlineRiders =
+                riders.length - onlineRiders;
+
+            const totalElement =
+                document.getElementById("mapTotalRiders");
+
+            const onlineElement =
+                document.getElementById("mapOnlineRiders");
+
+            const offlineElement =
+                document.getElementById("mapOfflineRiders");
+
+            if (totalElement) {
+                totalElement.textContent = riders.length;
+            }
+
+            if (onlineElement) {
+                onlineElement.textContent = onlineRiders;
+            }
+
+            if (offlineElement) {
+                offlineElement.textContent = offlineRiders;
+            }
+
+            renderRiderMap(riders);
+
+        } catch (error) {
+            console.error("Rider map refresh failed:", error);
+        }
+    }, 10000);
+
+    // =====================================
+    // INITIAL PAGE
+    // =====================================
+
+    document.addEventListener("DOMContentLoaded", function() {
+        loadDashboard();
+    });
+
+</script>
+
+</body>
+</html>
